@@ -38,6 +38,7 @@ Issues = "https://github.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References/issues"
 [tool.comfy]
 PublisherId = "ethanfel"
 DisplayName = "MiniMax H3 Timed References"
+Icon = "https://raw.githubusercontent.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References/main/assets/icon.svg"
 
 [tool.setuptools]
 packages = []

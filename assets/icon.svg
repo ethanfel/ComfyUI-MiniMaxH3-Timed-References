@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400" role="img" aria-labelledby="title desc">
+  <title id="title">MiniMax H3 Timed References</title>
+  <desc id="desc">Two image cards joined to a timeline marker beside the words Timed References.</desc>
+  <defs>
+    <linearGradient id="background" x1="40" y1="20" x2="760" y2="380" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#121A31"/>
+      <stop offset="1" stop-color="#080B14"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="72" y1="80" x2="290" y2="306" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="400" rx="44" fill="url(#background)"/>
+  <path d="M0 318C144 250 210 360 356 287C506 212 608 252 800 146" fill="none" stroke="#334155" stroke-width="2" opacity=".45"/>
+  <circle cx="275" cy="291" r="32" fill="#8B5CF6" opacity=".18" filter="url(#glow)"/>
+
+  <g transform="translate(58 63)">
+    <rect x="2" y="34" width="170" height="128" rx="18" fill="#101827" stroke="#22D3EE" stroke-width="4"/>
+    <circle cx="42" cy="72" r="15" fill="#22D3EE" opacity=".72"/>
+    <path d="M22 139L70 98L101 124L126 105L153 139Z" fill="#22D3EE" opacity=".28"/>
+
+    <rect x="86" y="90" width="170" height="128" rx="18" fill="#161225" stroke="#8B5CF6" stroke-width="4"/>
+    <circle cx="126" cy="128" r="15" fill="#8B5CF6" opacity=".76"/>
+    <path d="M106 195L154 154L185 180L210 161L237 195Z" fill="#8B5CF6" opacity=".28"/>
+
+    <path d="M15 256H251" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+    <path d="M15 245V267M74 249V263M133 245V267M192 249V263M251 245V267" stroke="#64748B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="192" cy="256" r="18" fill="#8B5CF6" opacity=".24" filter="url(#glow)"/>
+    <circle cx="192" cy="256" r="10" fill="#F8FAFC" stroke="url(#accent)" stroke-width="7"/>
+    <path d="M192 221V239" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="357" y="121" fill="#22D3EE" font-size="29" font-weight="700" letter-spacing="3">MINIMAX H3</text>
+    <text x="353" y="198" fill="#F8FAFC" font-size="67" font-weight="780" letter-spacing="-2">Timed</text>
+    <text x="353" y="266" fill="#F8FAFC" font-size="67" font-weight="780" letter-spacing="-2">References</text>
+    <text x="357" y="314" fill="#94A3B8" font-size="22" font-weight="500">Semantic image anchors on the CLIP line</text>
+  </g>
+</svg>

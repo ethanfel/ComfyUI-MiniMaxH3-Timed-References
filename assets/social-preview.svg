@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">MiniMax H3 Timed References for ComfyUI</title>
+  <desc id="desc">A social card showing timed semantic image references inserted on a ComfyUI CLIP line.</desc>
+  <defs>
+    <linearGradient id="background" x1="80" y1="20" x2="1200" y2="620" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#151F3B"/>
+      <stop offset=".55" stop-color="#0D1324"/>
+      <stop offset="1" stop-color="#070A12"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="160" y1="128" x2="458" y2="494" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="0" cy="0" r="1" gradientTransform="translate(325 324) rotate(90) scale(294)">
+      <stop stop-color="#2563EB" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000" flood-opacity=".38"/>
+    </filter>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#background)"/>
+  <rect width="700" height="640" fill="url(#aura)"/>
+  <g opacity=".36" fill="none" stroke="#334155" stroke-width="2">
+    <path d="M-40 530C158 396 242 586 455 436C661 291 765 392 954 264C1077 180 1172 205 1324 106"/>
+    <path d="M-30 584C170 450 290 617 475 494C684 355 823 432 1009 307C1129 226 1207 260 1320 189"/>
+  </g>
+  <g opacity=".34" fill="#64748B">
+    <circle cx="86" cy="522" r="6"/><circle cx="281" cy="515" r="6"/><circle cx="475" cy="436" r="6"/>
+    <circle cx="744" cy="366" r="6"/><circle cx="1007" cy="265" r="6"/><circle cx="1205" cy="183" r="6"/>
+  </g>
+
+  <g transform="translate(82 88)" filter="url(#shadow)">
+    <rect width="468" height="464" rx="42" fill="#0B1020" stroke="#293653" stroke-width="3"/>
+    <rect x="60" y="64" width="224" height="162" rx="22" fill="#111C2D" stroke="#22D3EE" stroke-width="6"/>
+    <circle cx="111" cy="113" r="19" fill="#22D3EE" opacity=".75"/>
+    <path d="M86 197L148 143L187 178L220 151L259 197Z" fill="#22D3EE" opacity=".28"/>
+
+    <rect x="170" y="137" width="224" height="162" rx="22" fill="#191329" stroke="#8B5CF6" stroke-width="6"/>
+    <circle cx="221" cy="186" r="19" fill="#8B5CF6" opacity=".8"/>
+    <path d="M196 270L258 216L297 251L330 224L369 270Z" fill="#8B5CF6" opacity=".28"/>
+
+    <path d="M66 375H402" stroke="#64748B" stroke-width="7" stroke-linecap="round"/>
+    <path d="M66 358V392M150 365V385M234 358V392M318 365V385M402 358V392" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="318" cy="375" r="37" fill="#8B5CF6" opacity=".3" filter="url(#glow)"/>
+    <circle cx="318" cy="375" r="14" fill="#F8FAFC" stroke="url(#accent)" stroke-width="10"/>
+    <path d="M318 326V347" stroke="#F8FAFC" stroke-width="7" stroke-linecap="round"/>
+    <text x="83" y="435" fill="#94A3B8" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="21" font-weight="650" letter-spacing="2">#FACE  ·  5.0 SECONDS</text>
+  </g>
+
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="620" y="152" fill="#22D3EE" font-size="35" font-weight="750" letter-spacing="5">MINIMAX H3 · COMFYUI</text>
+    <text x="612" y="258" fill="#F8FAFC" font-size="91" font-weight="800" letter-spacing="-4">Timed</text>
+    <text x="612" y="346" fill="#F8FAFC" font-size="91" font-weight="800" letter-spacing="-4">References</text>
+    <text x="620" y="410" fill="#A8B5C8" font-size="29" font-weight="500">Put an image reference exactly where it matters.</text>
+
+    <g transform="translate(620 462)">
+      <rect width="199" height="58" rx="29" fill="#102A35" stroke="#155E75" stroke-width="2"/>
+      <text x="28" y="38" fill="#67E8F9" font-size="22" font-weight="700">Qwen-only</text>
+      <rect x="217" width="342" height="58" rx="29" fill="#211938" stroke="#5B3BA6" stroke-width="2"/>
+      <text x="245" y="38" fill="#C4B5FD" font-size="22" font-weight="700">No native H3 ref slot</text>
+    </g>
+  </g>
+</svg>

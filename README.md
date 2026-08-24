@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="MiniMax H3 Timed References" width="680">
+</p>
+
 # MiniMax H3 Timed References for ComfyUI
 
 Add lightweight image references at specific times in a MiniMax H3 video.
@@ -12,7 +16,10 @@ and does not consume a native H3 reference slot.
 
 ## Install
 
-Clone the repository into `ComfyUI/custom_nodes/`:
+In **ComfyUI Manager**, search for **MiniMax H3 Timed References** and click
+Install.
+
+Or clone the repository into `ComfyUI/custom_nodes/`:
 
 ```bash
 cd ComfyUI/custom_nodes
