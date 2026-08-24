@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfyui-minimaxh3-timed-references"
+description = "Timestamped Qwen-only image references for ComfyUI's core MiniMax H3 Ref2VA node."
+version = "0.1.0"
+license = "GPL-3.0"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Ethanfel", email = "28683423+ethanfel@users.noreply.github.com" },
+]
+keywords = [
+    "comfyui",
+    "minimax-h3",
+    "video-generation",
+    "reference-image",
+    "semantic-reference",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video",
+]
+
+[project.urls]
+Homepage = "https://github.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References"
+Repository = "https://github.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References"
+Issues = "https://github.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References/issues"
+
+[tool.comfy]
+PublisherId = "ethanfel"
+DisplayName = "MiniMax H3 Timed References"
+
+[tool.setuptools]
+packages = []
