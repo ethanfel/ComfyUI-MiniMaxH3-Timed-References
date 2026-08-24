@@ -1,30 +1,85 @@
-# ComfyUI MiniMax H3 Timed References
+# MiniMax H3 Timed References for ComfyUI
 
-Adds compact, timestamped image references to ComfyUI's core MiniMax H3 Ref2VA workflow.
+Add lightweight image references at specific times in a MiniMax H3 video.
 
-The pack contains one chainable node: **Add Timed Image Reference for MiniMax H3**.
+The pack contains one node:
 
-## Installation
+**Add Timed Image Reference for MiniMax H3**
 
-Clone or copy this repository into `ComfyUI/custom_nodes/`, then restart ComfyUI.
+It sits on the H3 `CLIP` line and presents an image to Qwen at the selected
+timestamp. The image is used for semantic guidance only: it is not VAE-encoded
+and does not consume a native H3 reference slot.
 
-## Usage
+## Install
 
-1. Insert **Add Timed Image Reference for MiniMax H3** on the MiniMax H3 `CLIP` line.
-2. Connect an image and choose the target time in seconds.
-3. Give the reference a unique `prompt_tag`, such as `face`.
-4. Use `#face` in the core Ref2VA prompt.
-5. Connect the patched `CLIP` output to the stock **MiniMax H3 Reference to Video** node.
-6. Chain another patch node for every additional image or timestamp.
+Clone the repository into `ComfyUI/custom_nodes/`:
 
-Keep each `time_seconds` value within the duration selected on the downstream core Ref2VA node. The CLIP-line patch cannot validate that duration because the `length` input belongs to the downstream node.
-
-```text
-H3 CLIP -> Timed Image Reference -> Timed Image Reference -> Core H3 Ref2VA
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/ethanfel/ComfyUI-MiniMaxH3-Timed-References.git
 ```
 
-The patch counts native reference videos at tokenization time and replaces each `#prompt_tag` with the correct `<Video N>` label. Each image is presented to Qwen as a two-frame video block carrying the selected timestamp.
+Restart ComfyUI.
 
-These are lightweight semantic references: they are not VAE-encoded, do not enter `minimax_refs`, and do not consume native H3 reference slots. They guide meaning and timing but are not hard pixel or latent anchors.
+## Use
 
-Outside the core H3 Ref2VA tokenizer path, the patched CLIP behaves normally.
+Place the node between the MiniMax H3 CLIP loader and the core
+**MiniMax H3 Reference to Video** node:
+
+```text
+H3 CLIP
+  -> Add Timed Image Reference
+  -> MiniMax H3 Reference to Video
+```
+
+Then:
+
+1. Connect an image.
+2. Set its target time in seconds.
+3. Give it a short tag such as `red_car`.
+4. Write `#red_car` in the Ref2VA prompt.
+
+Chain more nodes to add more images:
+
+```text
+H3 CLIP
+  -> Timed Reference: red_car at 0.0s
+  -> Timed Reference: blue_car at 0.0s
+  -> Core H3 Ref2VA
+```
+
+Each tag must be unique. Keep every timestamp within the generated video's
+duration.
+
+## How it works
+
+At tokenization time the node:
+
+- finds the next available H3 `<Video N>` reference number;
+- replaces your `#tag` with that label;
+- presents the image to Qwen as a two-frame reference at the chosen timestamp.
+
+Native H3 images, videos, and audio can still be connected normally. Timed
+references do not enter `minimax_refs` and do not use native reference slots.
+
+The patch activates only through ComfyUI's core **MiniMax H3 Reference to
+Video** tokenizer path. Other CLIP workflows pass through unchanged.
+
+## Example workflow
+
+The repository includes:
+
+`example_workflows/MiniMax H3 Timed References - Street Race Comparison.json`
+
+It compares the same 10-second street race in two branches:
+
+- both cars described entirely with text;
+- both cars supplied through `#red_car` and `#blue_car` timed references.
+
+Copy the two JPG files from `example_workflows/assets/` into `ComfyUI/input/`
+before loading the workflow. Asset credits are in
+`example_workflows/assets/ATTRIBUTION.md`.
+
+## License
+
+GPL-3.0. The bundled example images retain their separate CC BY-SA 4.0 license.
