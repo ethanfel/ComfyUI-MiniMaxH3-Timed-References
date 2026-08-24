@@ -140,12 +140,27 @@ def test_timed_video_rejects_clips_longer_than_qwen_reference_limit():
         raise AssertionError("Expected an overlength timed video to be rejected")
 
 
-def test_timed_video_rejects_excessive_analysis_rate():
+def test_timed_video_supports_analysis_rates_above_eight_fps():
+    video = torch.zeros((24, 8, 8, 3))
+
+    frames, timestamps = MODULE._prepare_timed_video(
+        video,
+        source_fps=24.0,
+        target_start_seconds=0.0,
+        image_size="source",
+        analysis_fps=12.0,
+    )
+
+    assert frames.shape[0] == 12
+    assert timestamps == [index / 12.0 for index in range(12)]
+
+
+def test_timed_video_rejects_analysis_rate_above_source_rate():
     video = torch.zeros((24, 8, 8, 3))
 
     try:
-        MODULE._prepare_timed_video(video, 24.0, 0.0, "source", analysis_fps=12.0)
+        MODULE._prepare_timed_video(video, 24.0, 0.0, "source", analysis_fps=30.0)
     except ValueError as error:
-        assert "no more than 8" in str(error)
+        assert "cannot exceed source_fps" in str(error)
     else:
-        raise AssertionError("Expected an excessive analysis rate to be rejected")
+        raise AssertionError("Expected analysis above the source rate to be rejected")

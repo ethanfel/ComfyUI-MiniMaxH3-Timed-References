@@ -78,11 +78,11 @@ The `video-reference-test` branch also includes **Add Timed Video Reference for
 MiniMax H3 (Experimental)**. Connect a video as an `IMAGE` frame batch, enter
 its source frame rate, and choose where it begins on the generated timeline.
 The node samples the clip for Qwen and shifts those frame timestamps to the
-selected start time. `analysis_fps=2` matches core H3 behavior; `4` is available
-for testing finer motion detail, while rates up to `8` trade substantially more
-vision tokens and memory for uncertain benefit. Like the image node, it is
-semantic conditioning only: the clip is not VAE-encoded and does not consume a
-native H3 video-reference slot.
+selected start time. `analysis_fps=2` matches core H3 behavior; higher rates can
+be tested up to the source video's actual frame rate. Every increase adds vision
+tokens and memory use, and rates above the source frame rate provide no new
+information. Like the image node, it is semantic conditioning only: the clip is
+not VAE-encoded and does not consume a native H3 video-reference slot.
 
 ## Example workflow
 

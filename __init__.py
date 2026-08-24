@@ -8,7 +8,6 @@ from comfy_api.latest import ComfyExtension, io
 
 TIMED_REFERENCE_IMAGE_SIZES = ("384", "512", "768", "1024", "1280", "source")
 QWEN_VIDEO_FPS = 2.0
-MAX_QWEN_VIDEO_FPS = 8.0
 MAX_QWEN_VIDEO_SECONDS = 15.0
 
 
@@ -54,8 +53,10 @@ def _prepare_timed_video(video_frames, source_fps, target_start_seconds, image_s
         raise ValueError("Video source_fps must be finite and greater than zero.")
     if not math.isfinite(target_start_seconds) or target_start_seconds < 0:
         raise ValueError("Video target_start_seconds must be finite and non-negative.")
-    if not math.isfinite(analysis_fps) or analysis_fps <= 0 or analysis_fps > MAX_QWEN_VIDEO_FPS:
-        raise ValueError("Video analysis_fps must be greater than zero and no more than {:.0f}.".format(MAX_QWEN_VIDEO_FPS))
+    if not math.isfinite(analysis_fps) or analysis_fps <= 0:
+        raise ValueError("Video analysis_fps must be finite and greater than zero.")
+    if analysis_fps > source_fps:
+        raise ValueError("Video analysis_fps cannot exceed source_fps because no additional source frames exist.")
 
     source_duration = video_frames.shape[0] / source_fps
     if source_duration > MAX_QWEN_VIDEO_SECONDS:
@@ -179,7 +180,7 @@ class MiniMaxH3AddTimedVideoReference(io.ComfyNode):
                 io.Float.Input("target_start_seconds", default=0.0, min=0.0, max=9999.0, step=0.1, tooltip="Where this reference clip begins on the generated video's timeline."),
                 io.Float.Input("source_fps", default=24.0, min=0.01, max=240.0, step=0.01, tooltip="Frame rate of the connected IMAGE batch. H3 video loaders commonly output 24 fps."),
                 io.Combo.Input("video_size", options=list(TIMED_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding."),
-                io.Float.Input("analysis_fps", default=2.0, min=0.5, max=8.0, step=0.5, tooltip="Frames per second presented to Qwen. 2 matches core H3; try 4 for finer motion detail at higher token and memory cost."),
+                io.Float.Input("analysis_fps", default=2.0, min=0.5, max=240.0, step=0.5, tooltip="Frames per second presented to Qwen. 2 matches core H3; higher rates cost more tokens and memory. Do not exceed source_fps."),
             ],
             outputs=[io.Clip.Output()],
         )
