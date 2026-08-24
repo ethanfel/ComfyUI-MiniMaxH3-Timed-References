@@ -77,10 +77,12 @@ Video** tokenizer path. Other CLIP workflows pass through unchanged.
 The `video-reference-test` branch also includes **Add Timed Video Reference for
 MiniMax H3 (Experimental)**. Connect a video as an `IMAGE` frame batch, enter
 its source frame rate, and choose where it begins on the generated timeline.
-The node samples the clip at 2 fps for Qwen and shifts those frame timestamps to
-the selected start time. Like the image node, it is semantic conditioning only:
-the clip is not VAE-encoded and does not consume a native H3 video-reference
-slot.
+The node samples the clip for Qwen and shifts those frame timestamps to the
+selected start time. `analysis_fps=2` matches core H3 behavior; `4` is available
+for testing finer motion detail, while rates up to `8` trade substantially more
+vision tokens and memory for uncertain benefit. Like the image node, it is
+semantic conditioning only: the clip is not VAE-encoded and does not consume a
+native H3 video-reference slot.
 
 ## Example workflow
 

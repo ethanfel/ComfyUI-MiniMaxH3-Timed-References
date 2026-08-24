@@ -8,6 +8,7 @@ from comfy_api.latest import ComfyExtension, io
 
 TIMED_REFERENCE_IMAGE_SIZES = ("384", "512", "768", "1024", "1280", "source")
 QWEN_VIDEO_FPS = 2.0
+MAX_QWEN_VIDEO_FPS = 8.0
 MAX_QWEN_VIDEO_SECONDS = 15.0
 
 
@@ -42,16 +43,19 @@ def _resize_reference_image(image, image_size):
     return _resize_reference_frames(image[:1], image_size)
 
 
-def _prepare_timed_video(video_frames, source_fps, target_start_seconds, image_size):
+def _prepare_timed_video(video_frames, source_fps, target_start_seconds, image_size, analysis_fps=QWEN_VIDEO_FPS):
     if video_frames.ndim != 4 or video_frames.shape[0] < 2 or video_frames.shape[-1] < 3:
         raise ValueError("Timed video references require an IMAGE batch containing at least two frames.")
 
     source_fps = float(source_fps)
     target_start_seconds = float(target_start_seconds)
+    analysis_fps = float(analysis_fps)
     if not math.isfinite(source_fps) or source_fps <= 0:
         raise ValueError("Video source_fps must be finite and greater than zero.")
     if not math.isfinite(target_start_seconds) or target_start_seconds < 0:
         raise ValueError("Video target_start_seconds must be finite and non-negative.")
+    if not math.isfinite(analysis_fps) or analysis_fps <= 0 or analysis_fps > MAX_QWEN_VIDEO_FPS:
+        raise ValueError("Video analysis_fps must be greater than zero and no more than {:.0f}.".format(MAX_QWEN_VIDEO_FPS))
 
     source_duration = video_frames.shape[0] / source_fps
     if source_duration > MAX_QWEN_VIDEO_SECONDS:
@@ -63,7 +67,7 @@ def _prepare_timed_video(video_frames, source_fps, target_start_seconds, image_s
     sample_indices = []
     sample_number = 0
     while True:
-        source_time = sample_number / QWEN_VIDEO_FPS
+        source_time = sample_number / analysis_fps
         frame_index = round(source_time * source_fps)
         if frame_index >= video_frames.shape[0]:
             break
@@ -167,7 +171,7 @@ class MiniMaxH3AddTimedVideoReference(io.ComfyNode):
             node_id="MiniMaxH3AddTimedVideoReference",
             display_name="Add Timed Video Reference for MiniMax H3 (Experimental)",
             category="model/conditioning/minimax",
-            description="Adds a Qwen-only video reference starting at a target time. The IMAGE batch is sampled at 2 fps and does not consume a native H3 video-reference slot.",
+            description="Adds a Qwen-only video reference starting at a target time. The IMAGE batch is sampled at the selected analysis rate and does not consume a native H3 video-reference slot.",
             inputs=[
                 io.Clip.Input("clip"),
                 io.Image.Input("video_frames", tooltip="Video frames as an IMAGE batch, such as the output from a video loader."),
@@ -175,18 +179,20 @@ class MiniMaxH3AddTimedVideoReference(io.ComfyNode):
                 io.Float.Input("target_start_seconds", default=0.0, min=0.0, max=9999.0, step=0.1, tooltip="Where this reference clip begins on the generated video's timeline."),
                 io.Float.Input("source_fps", default=24.0, min=0.01, max=240.0, step=0.01, tooltip="Frame rate of the connected IMAGE batch. H3 video loaders commonly output 24 fps."),
                 io.Combo.Input("video_size", options=list(TIMED_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding."),
+                io.Float.Input("analysis_fps", default=2.0, min=0.5, max=8.0, step=0.5, tooltip="Frames per second presented to Qwen. 2 matches core H3; try 4 for finer motion detail at higher token and memory cost."),
             ],
             outputs=[io.Clip.Output()],
         )
 
     @classmethod
-    def execute(cls, clip, video_frames, prompt_tag, target_start_seconds, source_fps, video_size):
+    def execute(cls, clip, video_frames, prompt_tag, target_start_seconds, source_fps, video_size, analysis_fps=2.0):
         prompt_tag = _normalize_prompt_tag(prompt_tag)
         frames, timestamps = _prepare_timed_video(
             video_frames,
             source_fps,
             target_start_seconds,
             video_size,
+            analysis_fps,
         )
         return _append_timed_reference(clip, {
             "prompt_tag": prompt_tag,
