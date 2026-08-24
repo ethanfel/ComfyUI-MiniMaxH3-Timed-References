@@ -7,6 +7,8 @@ from comfy_api.latest import ComfyExtension, io
 
 
 TIMED_REFERENCE_IMAGE_SIZES = ("384", "512", "768", "1024", "1280", "source")
+QWEN_VIDEO_FPS = 2.0
+MAX_QWEN_VIDEO_SECONDS = 15.0
 
 
 def _normalize_prompt_tag(prompt_tag):
@@ -16,22 +18,62 @@ def _normalize_prompt_tag(prompt_tag):
     return prompt_tag
 
 
-def _resize_reference_image(image, image_size):
-    if image.ndim != 4 or image.shape[0] < 1 or image.shape[-1] < 3:
-        raise ValueError("Timed image references require an IMAGE input.")
+def _resize_reference_frames(frames, image_size):
+    if frames.ndim != 4 or frames.shape[0] < 1 or frames.shape[-1] < 3:
+        raise ValueError("Timed references require an IMAGE frame batch.")
 
-    image = image[:1, ..., :3]
+    frames = frames[..., :3]
     if image_size == "source":
-        return image
+        return frames
 
     target_area_edge = int(image_size)
-    source_height, source_width = image.shape[1], image.shape[2]
+    source_height, source_width = frames.shape[1], frames.shape[2]
     scale = math.sqrt((target_area_edge * target_area_edge) / (source_width * source_height))
     target_width = max(32, round(source_width * scale / 32) * 32)
     target_height = max(32, round(source_height * scale / 32) * 32)
-    samples = image.movedim(-1, 1)
+    samples = frames.movedim(-1, 1)
     samples = comfy.utils.common_upscale(samples, target_width, target_height, "lanczos", "disabled")
     return samples.movedim(1, -1)
+
+
+def _resize_reference_image(image, image_size):
+    if image.ndim != 4 or image.shape[0] < 1:
+        raise ValueError("Timed image references require an IMAGE input.")
+    return _resize_reference_frames(image[:1], image_size)
+
+
+def _prepare_timed_video(video_frames, source_fps, target_start_seconds, image_size):
+    if video_frames.ndim != 4 or video_frames.shape[0] < 2 or video_frames.shape[-1] < 3:
+        raise ValueError("Timed video references require an IMAGE batch containing at least two frames.")
+
+    source_fps = float(source_fps)
+    target_start_seconds = float(target_start_seconds)
+    if not math.isfinite(source_fps) or source_fps <= 0:
+        raise ValueError("Video source_fps must be finite and greater than zero.")
+    if not math.isfinite(target_start_seconds) or target_start_seconds < 0:
+        raise ValueError("Video target_start_seconds must be finite and non-negative.")
+
+    source_duration = video_frames.shape[0] / source_fps
+    if source_duration > MAX_QWEN_VIDEO_SECONDS:
+        raise ValueError(
+            "Timed video references are limited to {:.0f} seconds; trim this clip before connecting it."
+            .format(MAX_QWEN_VIDEO_SECONDS)
+        )
+
+    sample_indices = []
+    sample_number = 0
+    while True:
+        source_time = sample_number / QWEN_VIDEO_FPS
+        frame_index = round(source_time * source_fps)
+        if frame_index >= video_frames.shape[0]:
+            break
+        if not sample_indices or frame_index != sample_indices[-1]:
+            sample_indices.append(frame_index)
+        sample_number += 1
+
+    sampled = _resize_reference_frames(video_frames[sample_indices], image_size)
+    timestamps = [target_start_seconds + (index / source_fps) for index in sample_indices]
+    return sampled, timestamps
 
 
 def _replace_prompt_tag(prompt, prompt_tag, label):
@@ -60,12 +102,29 @@ class _MiniMaxH3TimedReferenceTokenizer:
             prompt = _replace_prompt_tag(prompt, reference["prompt_tag"], label)
             ref_items.append({
                 "type": "video",
-                "data": reference["image"].expand(2, -1, -1, -1),
-                "timestamps": [reference["time_seconds"], reference["time_seconds"]],
+                "data": reference["frames"],
+                "timestamps": reference["timestamps"],
             })
 
         kwargs["minimax_ref_items"] = ref_items
         return self.tokenizer.tokenize_with_weights(prompt, return_word_ids, **kwargs)
+
+
+def _append_timed_reference(clip, reference):
+    tokenizer = clip.tokenizer
+    references = []
+    if isinstance(tokenizer, _MiniMaxH3TimedReferenceTokenizer):
+        references = list(tokenizer.references)
+        tokenizer = tokenizer.tokenizer
+    if not isinstance(tokenizer, MiniMaxH3Tokenizer):
+        raise ValueError("Timed references require the MiniMax H3 CLIP model.")
+    if any(existing["prompt_tag"] == reference["prompt_tag"] for existing in references):
+        raise ValueError("Each chained timed reference needs a unique prompt_tag.")
+
+    references.append(reference)
+    clip = clip.clone()
+    clip.tokenizer = _MiniMaxH3TimedReferenceTokenizer(tokenizer, references)
+    return io.NodeOutput(clip)
 
 
 class MiniMaxH3AddTimedImageReference(io.ComfyNode):
@@ -93,29 +152,52 @@ class MiniMaxH3AddTimedImageReference(io.ComfyNode):
         if not math.isfinite(time_seconds) or time_seconds < 0:
             raise ValueError("Reference times must be finite and non-negative.")
 
-        tokenizer = clip.tokenizer
-        references = []
-        if isinstance(tokenizer, _MiniMaxH3TimedReferenceTokenizer):
-            references = list(tokenizer.references)
-            tokenizer = tokenizer.tokenizer
-        if not isinstance(tokenizer, MiniMaxH3Tokenizer):
-            raise ValueError("Add Timed Image Reference requires the MiniMax H3 CLIP model.")
-        if any(reference["prompt_tag"] == prompt_tag for reference in references):
-            raise ValueError("Each chained timed image reference needs a unique prompt_tag.")
-
-        references.append({
+        image = _resize_reference_image(image, image_size)
+        return _append_timed_reference(clip, {
             "prompt_tag": prompt_tag,
-            "time_seconds": time_seconds,
-            "image": _resize_reference_image(image, image_size),
+            "frames": image.expand(2, -1, -1, -1),
+            "timestamps": [time_seconds, time_seconds],
         })
-        clip = clip.clone()
-        clip.tokenizer = _MiniMaxH3TimedReferenceTokenizer(tokenizer, references)
-        return io.NodeOutput(clip)
+
+
+class MiniMaxH3AddTimedVideoReference(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3AddTimedVideoReference",
+            display_name="Add Timed Video Reference for MiniMax H3 (Experimental)",
+            category="model/conditioning/minimax",
+            description="Adds a Qwen-only video reference starting at a target time. The IMAGE batch is sampled at 2 fps and does not consume a native H3 video-reference slot.",
+            inputs=[
+                io.Clip.Input("clip"),
+                io.Image.Input("video_frames", tooltip="Video frames as an IMAGE batch, such as the output from a video loader."),
+                io.String.Input("prompt_tag", default="motion", tooltip="Use this name with a leading # in the Ref2VA prompt, for example #motion."),
+                io.Float.Input("target_start_seconds", default=0.0, min=0.0, max=9999.0, step=0.1, tooltip="Where this reference clip begins on the generated video's timeline."),
+                io.Float.Input("source_fps", default=24.0, min=0.01, max=240.0, step=0.01, tooltip="Frame rate of the connected IMAGE batch. H3 video loaders commonly output 24 fps."),
+                io.Combo.Input("video_size", options=list(TIMED_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding."),
+            ],
+            outputs=[io.Clip.Output()],
+        )
+
+    @classmethod
+    def execute(cls, clip, video_frames, prompt_tag, target_start_seconds, source_fps, video_size):
+        prompt_tag = _normalize_prompt_tag(prompt_tag)
+        frames, timestamps = _prepare_timed_video(
+            video_frames,
+            source_fps,
+            target_start_seconds,
+            video_size,
+        )
+        return _append_timed_reference(clip, {
+            "prompt_tag": prompt_tag,
+            "frames": frames,
+            "timestamps": timestamps,
+        })
 
 
 class MiniMaxH3TimedReferencesExtension(ComfyExtension):
     async def get_node_list(self):
-        return [MiniMaxH3AddTimedImageReference]
+        return [MiniMaxH3AddTimedImageReference, MiniMaxH3AddTimedVideoReference]
 
 
 async def comfy_entrypoint():

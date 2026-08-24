@@ -46,8 +46,8 @@ def test_non_ref2va_tokenization_is_unchanged():
     image = torch.zeros((1, 32, 32, 3))
     tokenizer = MODULE._MiniMaxH3TimedReferenceTokenizer(base, [{
         "prompt_tag": "face",
-        "time_seconds": 2.0,
-        "image": image,
+        "frames": image.expand(2, -1, -1, -1),
+        "timestamps": [2.0, 2.0],
     }])
 
     tokenizer.tokenize_with_weights("#face", images=[image])
@@ -62,8 +62,8 @@ def test_ref2va_appends_timed_items_and_resolves_prompt_tags():
     face = torch.zeros((1, 32, 64, 3))
     wardrobe = torch.ones((1, 64, 32, 3))
     tokenizer = MODULE._MiniMaxH3TimedReferenceTokenizer(base, [
-        {"prompt_tag": "face", "time_seconds": 1.5, "image": face},
-        {"prompt_tag": "wardrobe", "time_seconds": 4.0, "image": wardrobe},
+        {"prompt_tag": "face", "frames": face.expand(2, -1, -1, -1), "timestamps": [1.5, 1.5]},
+        {"prompt_tag": "wardrobe", "frames": wardrobe.expand(2, -1, -1, -1), "timestamps": [4.0, 4.0]},
     ])
     native = [
         {"type": "image", "data": face},
@@ -96,3 +96,29 @@ def test_reference_resize_preserves_aspect_and_rgb():
     assert resized.shape[1] % 32 == 0
     assert resized.shape[2] % 32 == 0
     assert abs((resized.shape[2] / resized.shape[1]) - 2.0) < 0.1
+
+
+def test_timed_video_is_sampled_at_two_fps_and_shifted_to_target_time():
+    video = torch.arange(49, dtype=torch.float32).view(49, 1, 1, 1).expand(-1, 32, 64, 3)
+
+    frames, timestamps = MODULE._prepare_timed_video(
+        video,
+        source_fps=24.0,
+        target_start_seconds=3.0,
+        image_size="source",
+    )
+
+    assert frames.shape == (5, 32, 64, 3)
+    assert frames[:, 0, 0, 0].tolist() == [0.0, 12.0, 24.0, 36.0, 48.0]
+    assert timestamps == [3.0, 3.5, 4.0, 4.5, 5.0]
+
+
+def test_timed_video_rejects_clips_longer_than_qwen_reference_limit():
+    video = torch.zeros((361, 8, 8, 3))
+
+    try:
+        MODULE._prepare_timed_video(video, 24.0, 0.0, "source")
+    except ValueError as error:
+        assert "limited to 15 seconds" in str(error)
+    else:
+        raise AssertionError("Expected an overlength timed video to be rejected")

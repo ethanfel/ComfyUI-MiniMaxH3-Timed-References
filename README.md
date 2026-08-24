@@ -6,7 +6,7 @@
 
 Add lightweight image references at specific times in a MiniMax H3 video.
 
-The pack contains one node:
+The main release contains one node:
 
 **Add Timed Image Reference for MiniMax H3**
 
@@ -71,6 +71,16 @@ references do not enter `minimax_refs` and do not use native reference slots.
 
 The patch activates only through ComfyUI's core **MiniMax H3 Reference to
 Video** tokenizer path. Other CLIP workflows pass through unchanged.
+
+## Experimental video-reference branch
+
+The `video-reference-test` branch also includes **Add Timed Video Reference for
+MiniMax H3 (Experimental)**. Connect a video as an `IMAGE` frame batch, enter
+its source frame rate, and choose where it begins on the generated timeline.
+The node samples the clip at 2 fps for Qwen and shifts those frame timestamps to
+the selected start time. Like the image node, it is semantic conditioning only:
+the clip is not VAE-encoded and does not consume a native H3 video-reference
+slot.
 
 ## Example workflow
 
