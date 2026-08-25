@@ -4,15 +4,24 @@
 
 # MiniMax H3 Timed References for ComfyUI
 
-Add lightweight image references at specific times in a MiniMax H3 video.
+Add lightweight image or video references at specific times in a MiniMax H3
+video.
 
-The main release contains one node:
+The pack contains two nodes:
 
 **Add Timed Image Reference for MiniMax H3**
 
 It sits on the H3 `CLIP` line and presents an image to Qwen at the selected
 timestamp. The image is used for semantic guidance only: it is not VAE-encoded
 and does not consume a native H3 reference slot.
+
+**Add Timed Video Reference for MiniMax H3 (Experimental)**
+
+This node presents selected frames from a short video to Qwen. Connect core
+**Load Video** to its `source_video` input for the lightest path: the source
+remains file-backed, only selected frames are materialized as tensors, and real
+presentation timestamps are preserved. A decoded `IMAGE` batch remains
+available as a constant-frame-rate compatibility input.
 
 ## Install
 
@@ -58,13 +67,20 @@ H3 CLIP
 Each tag must be unique. Keep every timestamp within the generated video's
 duration.
 
+Reference sizes range from `64` to `1280`, plus `source`. `64` is Qwen's
+practical aligned floor in this H3 path, but it carries very little visual
+detail. Start around `256`–`512`; use the smaller choices only when the subject
+remains recognizable and saving vision tokens matters.
+
 ## How it works
 
 At tokenization time the node:
 
 - finds the next available H3 `<Video N>` reference number;
 - replaces your `#tag` with that label;
-- presents the image to Qwen as a two-frame reference at the chosen timestamp.
+- presents the image or sampled video to Qwen at the chosen timestamp;
+- preserves timed-reference labels to six decimal places instead of rounding
+  them to tenths of a second.
 
 Native H3 images, videos, and audio can still be connected normally. Timed
 references do not enter `minimax_refs` and do not use native reference slots.
@@ -72,17 +88,23 @@ references do not enter `minimax_refs` and do not use native reference slots.
 The patch activates only through ComfyUI's core **MiniMax H3 Reference to
 Video** tokenizer path. Other CLIP workflows pass through unchanged.
 
-## Experimental video-reference branch
+## Experimental video references
 
-The `video-reference-test` branch also includes **Add Timed Video Reference for
-MiniMax H3 (Experimental)**. Connect a video as an `IMAGE` frame batch, enter
-its source frame rate, and choose where it begins on the generated timeline.
-The node samples the clip for Qwen and shifts those frame timestamps to the
-selected start time. `analysis_fps=2` matches core H3 behavior; higher rates can
-be tested up to the source video's actual frame rate. Every increase adds vision
-tokens and memory use, and rates above the source frame rate provide no new
-information. Like the image node, it is semantic conditioning only: the clip is
-not VAE-encoded and does not consume a native H3 video-reference slot.
+Connect core **Load Video** directly to `source_video`, then choose where the
+clip begins on the generated timeline. This route reads presentation timestamps
+from the media stream, so variable-frame-rate clips keep their actual timing.
+The clip must be 15 seconds or shorter; use core **Trim Video** first when
+needed.
+
+`analysis_fps=2` matches core H3 behavior. Higher rates can be tested up to the
+source video's average frame rate. Every increase adds vision tokens and memory
+use, and rates above the source rate provide no new information.
+
+For an older loader that outputs an `IMAGE` batch, connect `video_frames` and
+enter its loaded frame rate in `source_fps`. That input has no per-frame timing
+metadata, so the node necessarily treats it as constant-rate. Like the image
+node, video references are semantic conditioning only: they are not VAE-encoded
+and do not consume a native H3 video-reference slot.
 
 ## Example workflow
 

@@ -569,7 +569,15 @@
         {
           "localized_name": "video_frames",
           "name": "video_frames",
+          "shape": 7,
           "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "source_video",
+          "name": "source_video",
+          "shape": 7,
+          "type": "VIDEO",
           "link": 7
         },
         {
@@ -904,189 +912,49 @@
     },
     {
       "id": 13,
-      "type": "VHS_LoadVideoPath",
+      "type": "LoadVideo",
       "pos": [
         -1504,
         96
       ],
       "size": [
-        242.2137908935547,
-        695.3803937070004
+        352,
+        64
       ],
       "flags": {},
       "order": 7,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "meta_batch",
-          "name": "meta_batch",
-          "shape": 7,
-          "type": "VHS_BatchManager",
-          "link": null
-        },
-        {
-          "localized_name": "vae",
-          "name": "vae",
-          "shape": 7,
-          "type": "VAE",
-          "link": null
-        },
-        {
-          "localized_name": "video",
-          "name": "video",
-          "type": "STRING",
-          "widget": {
-            "name": "video"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "force_rate",
-          "name": "force_rate",
-          "type": "FLOAT",
-          "widget": {
-            "name": "force_rate"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "custom_width",
-          "name": "custom_width",
-          "type": "INT",
-          "widget": {
-            "name": "custom_width"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "custom_height",
-          "name": "custom_height",
-          "type": "INT",
-          "widget": {
-            "name": "custom_height"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "frame_load_cap",
-          "name": "frame_load_cap",
-          "type": "INT",
-          "widget": {
-            "name": "frame_load_cap"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "skip_first_frames",
-          "name": "skip_first_frames",
-          "type": "INT",
-          "widget": {
-            "name": "skip_first_frames"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "select_every_nth",
-          "name": "select_every_nth",
-          "type": "INT",
-          "widget": {
-            "name": "select_every_nth"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "format",
-          "name": "format",
-          "shape": 7,
+          "localized_name": "file",
+          "name": "file",
           "type": "COMBO",
           "widget": {
-            "name": "format"
+            "name": "file"
           },
           "link": null
         }
       ],
       "outputs": [
         {
-          "localized_name": "IMAGE",
-          "name": "IMAGE",
-          "type": "IMAGE",
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
           "links": [
             7
           ]
-        },
-        {
-          "localized_name": "frame_count",
-          "name": "frame_count",
-          "type": "INT",
-          "links": null
-        },
-        {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
-          "links": null
-        },
-        {
-          "localized_name": "video_info",
-          "name": "video_info",
-          "type": "VHS_VIDEOINFO",
-          "links": null
         }
       ],
       "properties": {
-        "cnr_id": "comfyui-videohelpersuite",
-        "ver": "4ee72c065db22c9d96c2427954dc69e7b908444b",
-        "Node name for S&R": "VHS_LoadVideoPath"
+        "cnr_id": "comfy-core",
+        "ver": "0.33.0",
+        "Node name for S&R": "LoadVideo"
       },
-      "widgets_values": {
-        "video": "/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4",
-        "force_rate": 0,
-        "custom_width": 0,
-        "custom_height": 0,
-        "frame_load_cap": 175,
-        "skip_first_frames": 0,
-        "select_every_nth": 1,
-        "format": "AnimateDiff",
-        "videopreview": {
-          "hidden": false,
-          "paused": false,
-          "params": {
-            "filename": "/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4",
-            "type": "path",
-            "format": "video/mp4",
-            "force_rate": 0,
-            "custom_width": 0,
-            "custom_height": 0,
-            "frame_load_cap": 175,
-            "skip_first_frames": 0,
-            "select_every_nth": 1
-          }
-        }
-      },
+      "widgets_values": [
+        "timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4"
+      ],
       "widgets_values_named": {
-        "video": "/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4",
-        "force_rate": 0,
-        "custom_width": 0,
-        "custom_height": 0,
-        "frame_load_cap": 175,
-        "skip_first_frames": 0,
-        "select_every_nth": 1,
-        "format": "AnimateDiff",
-        "videopreview": {
-          "hidden": false,
-          "paused": false,
-          "params": {
-            "filename": "/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4",
-            "type": "path",
-            "format": "video/mp4",
-            "force_rate": 0,
-            "custom_width": 0,
-            "custom_height": 0,
-            "frame_load_cap": 175,
-            "skip_first_frames": 0,
-            "select_every_nth": 1
-          }
-        }
+        "file": "timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4"
       }
     },
     {
@@ -1477,10 +1345,10 @@
       "title": "Old Man + Full-Rate Video Motion Test",
       "properties": {},
       "widgets_values": [
-        "## Old man follows the source video's motion\n\n- **Identity:** `timed_refs/oldman_upscaled.png` → `#old_man`\n- **Motion:** [YouTube Short Wj1XOVq5e7Q](https://www.youtube.com/shorts/Wj1XOVq5e7Q) → `#motion`\n- Source clip: 480 × 854, 175 frames, 30 fps, 5.83 seconds.\n- H3 output: 544 × 960, 141 frames, 24 fps, 5.875 seconds.\n- `source_fps=30` and `analysis_fps=30` intentionally present every source frame to Qwen.\n\nThe prompt is deliberately short: the image defines the old man's identity, while the full video defines action, timing, poses, framing, and camera. This is experimental semantic video conditioning through Qwen, not native H3 latent motion control.\n\nLocal staged paths:\n- `/basedir/input/timed_refs/oldman_upscaled.png`\n- `/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4`"
+        "## Old man follows the source video's motion\n\n- **Identity:** `timed_refs/oldman_upscaled.png` → `#old_man`\n- **Motion:** [YouTube Short Wj1XOVq5e7Q](https://www.youtube.com/shorts/Wj1XOVq5e7Q) → `#motion`\n- Source clip: 480 × 854, 175 frames, 30 fps, 5.83 seconds.\n- H3 output: 544 × 960, 141 frames, 24 fps, 5.875 seconds.\n- Core Load Video stays path-backed and preserves source PTS.\n- `analysis_fps=30` intentionally presents every source frame to Qwen.\n\nThe prompt is deliberately short: the image defines the old man's identity, while the full video defines action, timing, poses, framing, and camera. This is experimental semantic video conditioning through Qwen, not native H3 latent motion control.\n\nPlace both files under `ComfyUI/input/timed_refs/`:\n- `oldman_upscaled.png`\n- `Wj1XOVq5e7Q_motion_reference_h264.mp4`"
       ],
       "widgets_values_named": {
-        "text": "## Old man follows the source video's motion\n\n- **Identity:** `timed_refs/oldman_upscaled.png` → `#old_man`\n- **Motion:** [YouTube Short Wj1XOVq5e7Q](https://www.youtube.com/shorts/Wj1XOVq5e7Q) → `#motion`\n- Source clip: 480 × 854, 175 frames, 30 fps, 5.83 seconds.\n- H3 output: 544 × 960, 141 frames, 24 fps, 5.875 seconds.\n- `source_fps=30` and `analysis_fps=30` intentionally present every source frame to Qwen.\n\nThe prompt is deliberately short: the image defines the old man's identity, while the full video defines action, timing, poses, framing, and camera. This is experimental semantic video conditioning through Qwen, not native H3 latent motion control.\n\nLocal staged paths:\n- `/basedir/input/timed_refs/oldman_upscaled.png`\n- `/basedir/input/timed_refs/Wj1XOVq5e7Q_motion_reference_h264.mp4`"
+        "text": "## Old man follows the source video's motion\n\n- **Identity:** `timed_refs/oldman_upscaled.png` → `#old_man`\n- **Motion:** [YouTube Short Wj1XOVq5e7Q](https://www.youtube.com/shorts/Wj1XOVq5e7Q) → `#motion`\n- Source clip: 480 × 854, 175 frames, 30 fps, 5.83 seconds.\n- H3 output: 544 × 960, 141 frames, 24 fps, 5.875 seconds.\n- Core Load Video stays path-backed and preserves source PTS.\n- `analysis_fps=30` intentionally presents every source frame to Qwen.\n\nThe prompt is deliberately short: the image defines the old man's identity, while the full video defines action, timing, poses, framing, and camera. This is experimental semantic video conditioning through Qwen, not native H3 latent motion control.\n\nPlace both files under `ComfyUI/input/timed_refs/`:\n- `oldman_upscaled.png`\n- `Wj1XOVq5e7Q_motion_reference_h264.mp4`"
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -1540,8 +1408,8 @@
       13,
       0,
       10,
-      1,
-      "IMAGE"
+      2,
+      "VIDEO"
     ],
     [
       8,
