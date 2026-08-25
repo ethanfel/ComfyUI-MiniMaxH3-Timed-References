@@ -123,4 +123,6 @@ before loading the workflow. Asset credits are in
 
 ## License
 
-GPL-3.0. The bundled example images retain their separate CC BY-SA 4.0 license.
+Copyright (C) 2026 Ethanfel. The code is licensed under the GNU General Public
+License v3.0 only; see `LICENSE`. The bundled example images retain their
+separate CC BY-SA 4.0 license.
