@@ -4,16 +4,22 @@
 
 # MiniMax H3 Timed References for ComfyUI
 
-Add lightweight image or video references at specific times in a MiniMax H3
-video.
+Add lightweight untimed images or timed image and video references to a
+MiniMax H3 video.
 
-The pack contains two nodes:
+The pack contains three nodes:
 
 **Add Timed Image Reference for MiniMax H3**
 
 It sits on the H3 `CLIP` line and presents an image to Qwen at the selected
 timestamp. The image is used for semantic guidance only: it is not VAE-encoded
 and does not consume a native H3 reference slot.
+
+**Add Qwen Image Reference for MiniMax H3**
+
+It presents an image to Qwen once as an untimed `<Picture N>` reference. It is
+also semantic-only, is not VAE-encoded, and does not consume a native H3
+reference slot.
 
 **Add Timed Video Reference for MiniMax H3 (Experimental)**
 
@@ -39,26 +45,27 @@ Restart ComfyUI.
 
 ## Use
 
-Place the node between the MiniMax H3 CLIP loader and the core
+Place any reference node between the MiniMax H3 CLIP loader and the core
 **MiniMax H3 Reference to Video** node:
 
 ```text
 H3 CLIP
-  -> Add Timed Image Reference
+  -> Add Qwen Image Reference (or Add Timed Image Reference)
   -> MiniMax H3 Reference to Video
 ```
 
 Then:
 
 1. Connect an image.
-2. Set its target time in seconds.
-3. Give it a short tag such as `red_car`.
-4. Write `#red_car` in the Ref2VA prompt.
+2. Give it a short tag such as `red_car`.
+3. Write `#red_car` in the Ref2VA prompt.
+4. For a timed reference, also set its target time in seconds.
 
 Chain more nodes to add more images:
 
 ```text
 H3 CLIP
+  -> Qwen Picture Reference: hero
   -> Timed Reference: red_car at 0.0s
   -> Timed Reference: blue_car at 0.0s
   -> Core H3 Ref2VA
@@ -72,18 +79,23 @@ practical aligned floor in this H3 path, but it carries very little visual
 detail. Start around `256`–`512`; use the smaller choices only when the subject
 remains recognizable and saving vision tokens matters.
 
+Use the untimed Qwen Image Reference when one regular Qwen-VL picture
+presentation is enough. Use the Timed Image Reference when the image should be
+presented at a particular moment.
+
 ## How it works
 
 At tokenization time the node:
 
-- finds the next available H3 `<Video N>` reference number;
+- finds the next available H3 `<Picture N>` or `<Video N>` reference number;
 - replaces your `#tag` with that label;
-- presents the image or sampled video to Qwen at the chosen timestamp;
+- presents an untimed image once as a Picture, or a timed image or sampled
+  video at the chosen timestamp;
 - preserves timed-reference labels to six decimal places instead of rounding
   them to tenths of a second.
 
-Native H3 images, videos, and audio can still be connected normally. Timed
-references do not enter `minimax_refs` and do not use native reference slots.
+Native H3 images, videos, and audio can still be connected normally. These
+Qwen-only references do not enter `minimax_refs` or use native reference slots.
 
 The patch activates only through ComfyUI's core **MiniMax H3 Reference to
 Video** tokenizer path. Other CLIP workflows pass through unchanged.

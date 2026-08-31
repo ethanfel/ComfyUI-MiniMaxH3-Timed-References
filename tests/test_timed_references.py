@@ -70,10 +70,10 @@ class ExactTokenizer:
 def test_non_ref2va_tokenization_is_unchanged():
     base = RecordingTokenizer()
     image = torch.zeros((1, 32, 32, 3))
-    tokenizer = MODULE._MiniMaxH3TimedReferenceTokenizer(base, [{
+    tokenizer = MODULE._MiniMaxH3QwenReferenceTokenizer(base, [{
+        "type": "image",
         "prompt_tag": "face",
-        "frames": image.expand(2, -1, -1, -1),
-        "timestamps": [2.0, 2.0],
+        "image": image,
     }])
 
     tokenizer.tokenize_with_weights("#face", images=[image])
@@ -83,13 +83,18 @@ def test_non_ref2va_tokenization_is_unchanged():
     assert kwargs == {"images": [image]}
 
 
-def test_ref2va_appends_timed_items_and_resolves_prompt_tags():
+def test_ref2va_appends_timed_and_untimed_items_and_resolves_prompt_tags():
     base = RecordingTokenizer()
     face = torch.zeros((1, 32, 64, 3))
     wardrobe = torch.ones((1, 64, 32, 3))
-    tokenizer = MODULE._MiniMaxH3TimedReferenceTokenizer(base, [
-        {"prompt_tag": "face", "frames": face.expand(2, -1, -1, -1), "timestamps": [1.5, 1.5]},
-        {"prompt_tag": "wardrobe", "frames": wardrobe.expand(2, -1, -1, -1), "timestamps": [4.0, 4.0]},
+    tokenizer = MODULE._MiniMaxH3QwenReferenceTokenizer(base, [
+        {
+            "type": "video",
+            "prompt_tag": "face",
+            "frames": face.expand(2, -1, -1, -1),
+            "timestamps": [1.5, 1.5],
+        },
+        {"type": "image", "prompt_tag": "wardrobe", "image": wardrobe},
     ])
     native = [
         {"type": "image", "data": face},
@@ -103,13 +108,66 @@ def test_ref2va_appends_timed_items_and_resolves_prompt_tags():
     )
 
     text, _, kwargs = base.calls[0]
-    assert text == "Keep <Video 2>, then reveal <Video 3>. Do not replace #face_detail."
+    assert text == "Keep <Video 2>, then reveal <Picture 2>. Do not replace #face_detail."
     items = kwargs["minimax_ref_items"]
     assert items[:3] == native
     assert items[3]["type"] == "video"
     assert items[3]["data"].shape == (2, 32, 64, 3)
     assert items[3]["timestamps"] == [1.5, 1.5]
-    assert items[4]["timestamps"] == [4.0, 4.0]
+    assert items[4]["type"] == "image"
+    assert items[4]["data"].shape == (1, 64, 32, 3)
+    assert "timestamps" not in items[4]
+
+
+def test_qwen_picture_and_timed_video_use_independent_native_numbering():
+    base = RecordingTokenizer()
+    image = torch.zeros((1, 32, 32, 3))
+    tokenizer = MODULE._MiniMaxH3QwenReferenceTokenizer(base, [
+        {"type": "image", "prompt_tag": "first", "image": image},
+        {
+            "type": "video",
+            "prompt_tag": "moment",
+            "frames": image.expand(2, -1, -1, -1),
+            "timestamps": [2.0, 2.0],
+        },
+        {"type": "image", "prompt_tag": "second", "image": image},
+    ])
+
+    tokenizer.tokenize_with_weights(
+        "#first #moment #second",
+        minimax_ref_items=[
+            {"type": "image", "data": image},
+            {"type": "video", "data": image.expand(2, -1, -1, -1)},
+        ],
+    )
+
+    text, _, kwargs = base.calls[0]
+    assert text == "<Picture 2> <Video 2> <Picture 3>"
+    assert [item["type"] for item in kwargs["minimax_ref_items"]] == [
+        "image", "video", "image", "video", "image",
+    ]
+
+
+def test_exact_qwen_picture_uses_one_untimed_vision_block():
+    base = ExactTokenizer()
+    image = torch.zeros((1, 32, 32, 3))
+    tokenizer = MODULE._MiniMaxH3QwenReferenceTokenizer(base, [{
+        "type": "image",
+        "prompt_tag": "hero",
+        "image": image,
+    }])
+
+    result = tokenizer.tokenize_with_weights("Keep #hero recognizable.", minimax_ref_items=[])
+
+    assert "<Picture 1>: " in base.qwen3vl_32b.text
+    assert "Keep <Picture 1> recognizable." in base.qwen3vl_32b.text
+    vision_entries = [
+        entry[0] for entry in result["qwen3vl_32b"][0]
+        if isinstance(entry[0], dict)
+    ]
+    assert len(vision_entries) == 1
+    assert vision_entries[0]["data"] is image
+    assert not vision_entries[0]["minimax_video_block"]
 
 
 def test_ref2va_preserves_precise_timed_reference_timestamp_text():

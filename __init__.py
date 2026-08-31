@@ -11,9 +11,10 @@ from comfy.text_encoders.minimax import MiniMaxH3Tokenizer, VISION_END, VISION_S
 from comfy_api.latest import ComfyExtension, io
 
 
-TIMED_REFERENCE_IMAGE_SIZES = (
+QWEN_REFERENCE_IMAGE_SIZES = (
     "64", "96", "128", "192", "256", "384", "512", "768", "1024", "1280", "source"
 )
+TIMED_REFERENCE_IMAGE_SIZES = QWEN_REFERENCE_IMAGE_SIZES
 QWEN_VIDEO_FPS = 2.0
 MAX_QWEN_VIDEO_SECONDS = 15.0
 TIMESTAMP_DECIMAL_PLACES = 6
@@ -46,7 +47,7 @@ def _resize_reference_frames(frames, image_size):
 
 def _resize_reference_image(image, image_size):
     if image.ndim != 4 or image.shape[0] < 1:
-        raise ValueError("Timed image references require an IMAGE input.")
+        raise ValueError("Qwen image references require an IMAGE input.")
     return _resize_reference_frames(image[:1], image_size)
 
 
@@ -248,7 +249,7 @@ def _replace_prompt_tag(prompt, prompt_tag, label):
     return re.sub(pattern, lambda _match: label, prompt)
 
 
-class _MiniMaxH3TimedReferenceTokenizer:
+class _MiniMaxH3QwenReferenceTokenizer:
     def __init__(self, tokenizer, references):
         self.tokenizer = tokenizer
         self.references = references
@@ -261,22 +262,39 @@ class _MiniMaxH3TimedReferenceTokenizer:
             return self.tokenizer.tokenize_with_weights(text, return_word_ids, **kwargs)
 
         ref_items = list(kwargs.get("minimax_ref_items") or [])
-        video_index = sum(item.get("type") == "video" for item in ref_items)
+        reference_indices = {
+            "image": sum(item.get("type") == "image" for item in ref_items),
+            "video": sum(item.get("type") == "video" for item in ref_items),
+        }
         prompt = str(text)
+        labels = []
 
-        for offset, reference in enumerate(self.references, start=1):
-            label = "<Video {}>".format(video_index + offset)
+        for reference in self.references:
+            reference_type = reference.get("type", "video")
+            if reference_type not in reference_indices:
+                raise ValueError("Qwen references must be image or video items.")
+            reference_indices[reference_type] += 1
+            label_type = "Picture" if reference_type == "image" else "Video"
+            label = "<{} {}>".format(
+                label_type, reference_indices[reference_type])
+            labels.append(label)
             prompt = _replace_prompt_tag(prompt, reference["prompt_tag"], label)
 
-        # Keep native reference construction delegated to core. Timed references are
-        # appended here so their real sub-second timestamps are not rounded to tenths.
+        # Keep native reference construction delegated to core. Qwen-only references
+        # are appended here so timed items keep precise sub-second timestamps.
         if not hasattr(self.tokenizer, "qwen3vl_32b") or not hasattr(self.tokenizer, "_vision_entry"):
             for reference in self.references:
-                ref_items.append({
-                    "type": "video",
-                    "data": reference["frames"],
-                    "timestamps": reference["timestamps"],
-                })
+                if reference.get("type", "video") == "image":
+                    ref_items.append({
+                        "type": "image",
+                        "data": reference["image"],
+                    })
+                else:
+                    ref_items.append({
+                        "type": "video",
+                        "data": reference["frames"],
+                        "timestamps": reference["timestamps"],
+                    })
             kwargs["minimax_ref_items"] = ref_items
             return self.tokenizer.tokenize_with_weights(prompt, return_word_ids, **kwargs)
 
@@ -299,14 +317,21 @@ class _MiniMaxH3TimedReferenceTokenizer:
                 raise ValueError("MiniMax H3 text segment exceeds the supported prompt length.")
             entries.extend(token_batches[0])
 
-        for offset, reference in enumerate(self.references, start=1):
+        for reference, label in zip(self.references, labels):
+            if reference.get("type", "video") == "image":
+                add_text(label + ": ")
+                entries.append((VISION_START, 1.0))
+                entries.append((self.tokenizer._vision_entry(reference["image"]), 1.0))
+                entries.append((VISION_END, 1.0))
+                continue
+
             frames = reference["frames"]
             timestamps = _validate_reference_timestamps(reference["timestamps"], frames.shape[0])
             if frames.shape[0] % 2 == 1:
                 import torch
                 frames = torch.cat([frames, frames[-1:]], dim=0)
                 timestamps.append(timestamps[-1])
-            add_text("<Video {}>: ".format(video_index + offset))
+            add_text(label + ": ")
             for index in range(0, frames.shape[0], 2):
                 block_timestamp = (timestamps[index] + timestamps[index + 1]) / 2
                 add_text("<{} seconds>".format(_format_timestamp(block_timestamp)))
@@ -322,21 +347,28 @@ class _MiniMaxH3TimedReferenceTokenizer:
         return {"qwen3vl_32b": [entries]}
 
 
-def _append_timed_reference(clip, reference):
+def _append_qwen_reference(clip, reference):
     tokenizer = clip.tokenizer
     references = []
-    if isinstance(tokenizer, _MiniMaxH3TimedReferenceTokenizer):
+    if isinstance(tokenizer, _MiniMaxH3QwenReferenceTokenizer):
         references = list(tokenizer.references)
         tokenizer = tokenizer.tokenizer
     if not isinstance(tokenizer, MiniMaxH3Tokenizer):
-        raise ValueError("Timed references require the MiniMax H3 CLIP model.")
+        raise ValueError("Qwen references require the MiniMax H3 CLIP model.")
     if any(existing["prompt_tag"] == reference["prompt_tag"] for existing in references):
-        raise ValueError("Each chained timed reference needs a unique prompt_tag.")
+        raise ValueError("Each chained Qwen reference needs a unique prompt_tag.")
 
     references.append(reference)
     clip = clip.clone()
-    clip.tokenizer = _MiniMaxH3TimedReferenceTokenizer(tokenizer, references)
+    clip.tokenizer = _MiniMaxH3QwenReferenceTokenizer(tokenizer, references)
     return io.NodeOutput(clip)
+
+
+_MiniMaxH3TimedReferenceTokenizer = _MiniMaxH3QwenReferenceTokenizer
+
+
+def _append_timed_reference(clip, reference):
+    return _append_qwen_reference(clip, reference)
 
 
 class MiniMaxH3AddTimedImageReference(io.ComfyNode):
@@ -352,7 +384,7 @@ class MiniMaxH3AddTimedImageReference(io.ComfyNode):
                 io.Image.Input("image", tooltip="Image presented to Qwen at the selected time. It is not VAE-encoded and does not consume a native H3 reference slot."),
                 io.String.Input("prompt_tag", default="anchor", tooltip="Use this name with a leading # in the Ref2VA prompt, for example #anchor. The patch resolves it to the correct <Video N> label."),
                 io.Float.Input("time_seconds", default=0.0, min=0.0, max=9999.0, step=0.001, tooltip="Target time represented by this image reference, in seconds. Sub-second values are preserved to microsecond display precision."),
-                io.Combo.Input("image_size", options=list(TIMED_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding. 64 is the technical floor but loses detail; 256-512 is more practical. Source preserves the input resolution."),
+                io.Combo.Input("image_size", options=list(QWEN_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding. 64 is the technical floor but loses detail; 256-512 is more practical. Source preserves the input resolution."),
             ],
             outputs=[io.Clip.Output()],
         )
@@ -365,7 +397,8 @@ class MiniMaxH3AddTimedImageReference(io.ComfyNode):
             raise ValueError("Reference times must be finite and non-negative.")
 
         image = _resize_reference_image(image, image_size)
-        return _append_timed_reference(clip, {
+        return _append_qwen_reference(clip, {
+            "type": "video",
             "prompt_tag": prompt_tag,
             "frames": image.expand(2, -1, -1, -1),
             "timestamps": [time_seconds, time_seconds],
@@ -407,16 +440,48 @@ class MiniMaxH3AddTimedVideoReference(io.ComfyNode):
                 video_frames, source_fps, target_start_seconds, video_size, analysis_fps)
         else:
             raise ValueError("Connect a core source_video or an IMAGE video_frames batch.")
-        return _append_timed_reference(clip, {
+        return _append_qwen_reference(clip, {
+            "type": "video",
             "prompt_tag": prompt_tag,
             "frames": frames,
             "timestamps": timestamps,
         })
 
 
+class MiniMaxH3AddQwenImageReference(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MiniMaxH3AddQwenImageReference",
+            display_name="Add Qwen Image Reference for MiniMax H3",
+            category="model/conditioning/minimax",
+            description="Adds one untimed Qwen-only Picture reference. Chain nodes on the H3 CLIP line, then connect the result to the core MiniMax H3 Reference to Video node.",
+            inputs=[
+                io.Clip.Input("clip"),
+                io.Image.Input("image", tooltip="Image presented once to Qwen as a Picture reference. It is not VAE-encoded and does not consume a native H3 reference slot."),
+                io.String.Input("prompt_tag", default="anchor", tooltip="Use this name with a leading # in the Ref2VA prompt, for example #anchor. The patch resolves it to the correct <Picture N> label."),
+                io.Combo.Input("image_size", options=list(QWEN_REFERENCE_IMAGE_SIZES), default="512", tooltip="Approximate pixel-area edge used for Qwen vision encoding. 64 is the technical floor but loses detail; 256-512 is more practical. Source preserves the input resolution."),
+            ],
+            outputs=[io.Clip.Output()],
+        )
+
+    @classmethod
+    def execute(cls, clip, image, prompt_tag, image_size):
+        prompt_tag = _normalize_prompt_tag(prompt_tag)
+        return _append_qwen_reference(clip, {
+            "type": "image",
+            "prompt_tag": prompt_tag,
+            "image": _resize_reference_image(image, image_size),
+        })
+
+
 class MiniMaxH3TimedReferencesExtension(ComfyExtension):
     async def get_node_list(self):
-        return [MiniMaxH3AddTimedImageReference, MiniMaxH3AddTimedVideoReference]
+        return [
+            MiniMaxH3AddTimedImageReference,
+            MiniMaxH3AddTimedVideoReference,
+            MiniMaxH3AddQwenImageReference,
+        ]
 
 
 async def comfy_entrypoint():

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-minimaxh3-timed-references"
-description = "Timestamped Qwen-only image and video references for ComfyUI's core MiniMax H3 Ref2VA node."
-version = "0.2.1"
+description = "Timed and untimed Qwen-only image and video references for ComfyUI's core MiniMax H3 Ref2VA node."
+version = "0.3.0"
 license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 readme = "README.md"
